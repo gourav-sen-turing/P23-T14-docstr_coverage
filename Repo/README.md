@@ -231,3 +231,66 @@ pip install git+https://github.com/HunterMcGushion/docstr_coverage.git
 
 Thank you to Alexey "DataGreed" Strelkov, and James Harlow for doing all the hard work.
 `docstr-coverage` simply revives and brings their efforts to Python 3. See 'THANKS.txt' for more information.
+
+
+# Turn 1: Model B response
+
+Based on my analysis, here's my understanding and proposed approach:
+
+## Understanding of Requirements
+
+The project needs to add support for Python property decorators in docstring coverage analysis. Currently, the tool doesn't distinguish between regular methods and property-decorated methods (`@property`, `@setter`, `@deleter`).
+
+### Key Requirements:
+
+1. **New CLI Options**:
+   - `--skip-property` (`-sp`): Skip functions with `@property` decorator
+   - `--include-setter` (`-is`): Include functions with `@setter` decorator (skipped by default)
+   - `--include-deleter` (`-idel`): Include functions with `@deleter` decorator (skipped by default)
+
+2. **Default Behavior**:
+   - Property getters (`@property`) are included by default
+   - Setters (`@<name>.setter`) are skipped by default
+   - Deleters (`@<name>.deleter`) are skipped by default
+
+3. **Expected Coverage Results** (from test analysis):
+   - With defaults (setter/deleter skipped): 75% coverage
+   - Skip property only: 100% coverage
+   - Include setter: 60% coverage
+   - Include deleter: 60% coverage
+
+## Proposed Implementation Approach
+
+### Phase 1: Core Infrastructure
+1. **Update `IgnoreConfig` class** (`ignore_config.py`):
+   - Add `skip_property`, `skip_setter`, `skip_deleter` parameters
+   - Default values: `skip_property=False`, `skip_setter=True`, `skip_deleter=True`
+
+2. **Update `DocStringCoverageVisitor` class** (`visitor.py`):
+   - Modify `_relevant_decorator` method to detect and return decorator types
+   - Parse AST decorator nodes to identify `@property`, `@setter`, `@deleter`
+
+### Phase 2: Integration
+1. **Coverage Module** (`coverage.py`):
+   - The logic for checking decorators is already in place (lines 114-119)
+   - Just needs the updated IgnoreConfig with new properties
+   - Update `get_docstring_coverage` function to pass new parameters
+
+2. **CLI Module** (`cli.py`):
+   - CLI options are already defined (lines 184-197)
+   - IgnoreConfig instantiation already handles the parameters (lines 337-339)
+   - The implementation seems mostly complete, just needs the backing infrastructure
+
+### Phase 3: Testing & Documentation
+1. Verify all test cases pass
+2. Update README with new options
+3. Ensure backward compatibility
+
+## Key Technical Details
+
+The visitor needs to properly detect decorators by:
+- Checking the `decorator_list` attribute of AST nodes
+- Identifying `@property` decorators directly
+- Identifying `@<name>.setter` and `@<name>.deleter` patterns
+
+The implementation appears to be partially complete - the CLI options are defined but the underlying infrastructure (IgnoreConfig and visitor) needs updating to support them.
