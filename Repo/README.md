@@ -231,3 +231,59 @@ pip install git+https://github.com/HunterMcGushion/docstr_coverage.git
 
 Thank you to Alexey "DataGreed" Strelkov, and James Harlow for doing all the hard work.
 `docstr-coverage` simply revives and brings their efforts to Python 3. See 'THANKS.txt' for more information.
+
+
+# Turn 1: Model A response
+
+## Based on my analysis of the code and failing tests, I understand that:
+
+### 1. Current State:
+- The CLI already has the property-related options defined (`--skip-property`, `--include-setter`, `--include-deleter`).
+- The `coverage.py` module already references these options in the `_analyze_docstrings_on_node` function.
+- However, the `IgnoreConfig` class is missing the corresponding attributes.
+- The `visitor.py` module has a stub `_relevant_decorator` method that always returns `None`.
+
+### 2. Expected Functionality:
+- The tool should detect Python property decorators (`@property`, `@setter`, `@deleter`).
+- By default:
+    - Functions with `@property` decorator should be included in coverage analysis.
+    - Functions with `@setter` decorator should be skipped (ignored).
+    - Functions with `@deleter` decorator should be skipped (ignored).
+- CLI options should allow customization:
+    - `--skip-property` / `-sp`: Skip functions with `@property` decorator.
+    - `--include-setter` / `-is`: Include functions with `@setter` decorator (override default skip).
+    - `--include-deleter` / `-idel`: Include functions with `@deleter` decorator (override default skip).
+
+### 3. Test Expectations:
+- The `decorators.py` test file has 6 total items (1 class doc, 1 `__init__`, 3 property methods, 1 module doc).
+- Only 3 items have docstrings (class, `__init__`, and module).
+- **Default configuration (no flags)** should give **50% coverage** (3/6).
+- With `--skip-property`: Should give **75% coverage** (3/4 - excludes the property method).
+- With `--include-setter`: Should give **60% coverage** (3/5 - includes setter but default excludes deleter).
+- With `--include-deleter`: Should give **60% coverage** (3/5 - includes deleter but default excludes setter).
+
+***
+
+## Proposed Approach
+
+To implement the property decorator support, I need to:
+
+1.  **Update `IgnoreConfig` class (`ignore_config.py`):**
+    - Add `skip_property`, `skip_setter`, and `skip_deleter` parameters to `__init__`.
+    - Add corresponding properties with docstrings.
+
+2.  **Implement decorator detection (`visitor.py`):**
+    - Update the `_relevant_decorator` method to detect and return decorator information.
+    - Handle `@property`, `@<name>.setter`, and `@<name>.deleter` patterns.
+
+3.  **Fix the coverage analysis (`coverage.py`):**
+    - The logic is already in place in `_analyze_docstrings_on_node`.
+    - Just need to ensure proper decorator values are passed from `visitor`.
+
+4.  **Update documentation (`README.md`):**
+    - Document the new CLI options and their behavior.
+
+The implementation maintains backward compatibility since:
+- The default behavior for setter/deleter (skip by default) is new functionality.
+- The property decorator inclusion by default is also new functionality.
+- Existing code without these decorators won't be affected.
