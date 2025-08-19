@@ -105,4 +105,26 @@ class DocStringCoverageVisitor(NodeVisitor):
 
     @staticmethod
     def _relevant_decorator(node) -> Optional[str]:
+        """Check if node has property-related decorators.
+
+        Returns:
+            "@property" if node has @property decorator
+            "@setter" if node has @<name>.setter decorator
+            "@deleter" if node has @<name>.deleter decorator
+            None otherwise
+        """
+        if not hasattr(node, 'decorator_list'):
+            return None
+
+        for decorator in node.decorator_list:
+            # Check for @property decorator
+            if hasattr(decorator, 'id') and decorator.id == 'property':
+                return "@property"
+            # Check for @<name>.setter or @<name>.deleter
+            elif hasattr(decorator, 'attr'):
+                if decorator.attr == 'setter':
+                    return "@setter"
+                elif decorator.attr == 'deleter':
+                    return "@deleter"
+
         return None

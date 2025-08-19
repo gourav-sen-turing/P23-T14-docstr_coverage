@@ -13,6 +13,9 @@ class IgnoreConfig:
         skip_init: bool = False,
         skip_class_def: bool = False,
         skip_private: bool = False,
+        skip_property: bool = False,
+        skip_setter: bool = True,
+        skip_deleter: bool = True,
     ):
         self._ignore_names = ignore_names
         self._skip_magic = skip_magic
@@ -20,6 +23,9 @@ class IgnoreConfig:
         self._skip_init = skip_init
         self._skip_class_def = skip_class_def
         self._skip_private = skip_private
+        self._skip_property = skip_property
+        self._skip_setter = skip_setter
+        self._skip_deleter = skip_deleter
 
     @property
     def ignore_names(self):
@@ -56,3 +62,18 @@ class IgnoreConfig:
     def skip_private(self):
         """If True, skip function definitions beginning with a single underscore."""
         return self._skip_private
+
+    @property
+    def skip_property(self):
+        """If True, skip functions with @property decorator."""
+        return self._skip_property
+
+    @property
+    def skip_setter(self):
+        """If True, skip functions with @setter decorator."""
+        return self._skip_setter
+
+    @property
+    def skip_deleter(self):
+        """If True, skip functions with @deleter decorator."""
+        return self._skip_deleter
